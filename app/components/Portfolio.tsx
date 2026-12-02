@@ -1,100 +1,70 @@
 'use client'
 import { useRef } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { motion, useScroll, useTransform, useInView } from 'framer-motion'
+import { PROJECTS, type Project } from '../work/projects'
 
-// Ordered so neighbouring images come from different shoots.
-// Distributed across columns in reading order: i % 3 → column.
-const IMAGES = [
-  'hoka/HokaxGoodwood-22.jpg',
-  'ugg/UGGSeasonEdits-10.jpg',
-  'sportcheck/PUMAxSportChek-8.jpg',
-  'steamwhistle/SWxTrinity-7-7.jpg',
-  'volvo/VolvoxIDS-08.jpg',
-  'hoka/HokaxGoodwood-25.jpg',
-  '06.jpeg',
-  'ugg/UGGSeasonEdits-11.jpg',
-  'volvo/VolvoxIDS-18.jpg',
-  'hoka/HokaxGoodwood-34.jpg',
-  'sportcheck/PUMAxSportChek-10.jpg',
-  'ugg/UGGSeasonEdits-19.jpg',
-  'steamwhistle/SWxTrinity-7-31.jpg',
-  'hoka/HokaxGoodwood-35.jpg',
-  'ugg/UGGSeasonEdits-30.jpg',
-  'hoka/HokaxGoodwood-41.jpg',
-  'ugg/UGGSeasonEdits-34.jpg',
-  'hoka/HokaxGoodwood-46.jpg',
-  'ugg/UGGSeasonEdits-36.jpg',
-  'hoka/HokaxGoodwood-49.jpg',
-]
-
-// Card crops per column. All sources are 2:3 portrait; mixing in 4:5 crops
-// adds rhythm while keeping column heights equal (in card widths, w):
-//   col 1: 5×1.5w + 2×1.25w          = 10w
-//   col 2: 3×1.5w + 4×1.25w + 0.5w top = 10w
-//   col 3: 6×1.5w          + 1w top   = 10w
-const TALL  = 'aspect-[2/3]'
-const SHORT = 'aspect-[4/5]'
-const COLUMN_ASPECTS = [
-  [TALL, TALL, SHORT, TALL, TALL, SHORT, TALL],
-  [SHORT, TALL, SHORT, TALL, SHORT, TALL, SHORT],
-  [TALL, TALL, TALL, TALL, TALL, TALL],
-]
-// Top offsets as % of section width (padding % resolves against width), = 0 / 0.5w / 1w
-const COLUMN_OFFSETS = ['0%', '20%', '40%']
-const SPEEDS = [0.10, 0.16, 0.08, 0.14, 0.12, 0.18, 0.07]
-
-interface Project {
-  src: string
-  speed: number
-  zIndex: number
-  aspect: string
-}
-
-const COLUMNS: Project[][] = [[], [], []]
-IMAGES.forEach((file, i) => {
-  const col = i % 3
-  COLUMNS[col].push({
-    src: `/media/projects/${file}`,
-    speed: SPEEDS[i % SPEEDS.length],
-    zIndex: i + 1, // later (lower) cards sit above earlier ones — weaves the overlaps
-    aspect: COLUMN_ASPECTS[col][COLUMNS[col].length],
-  })
-})
-
-// ─── Parallax card ──────────────────────────────────────────────────────────
-function CollageCard({ project }: { project: Project }) {
+// ─── Full-bleed banner ──────────────────────────────────────────────────────
+// Each banner is sticky, so the next one slides up over it as you scroll.
+// The photo inside drifts at a slower rate for a parallax feel.
+function ProjectBanner({ project, index }: { project: Project; index: number }) {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: ref,
     offset: ['start end', 'end start'],
   })
-
-  const innerY = useTransform(
-    scrollYProgress,
-    [0, 1],
-    [`-${project.speed * 100}%`, `${project.speed * 100}%`]
-  )
+  const imageY = useTransform(scrollYProgress, [0, 1], ['-8%', '8%'])
 
   return (
     <div
       ref={ref}
-      className={`relative overflow-hidden cursor-pointer ${project.aspect}`}
-      style={{ zIndex: project.zIndex }}
+      className="sticky top-0 h-[100svh] min-h-[560px] w-full overflow-hidden bg-dm-black"
+      style={{ zIndex: index + 1 }}
     >
-      {/* Inner parallaxing layer — scaled so edges never show */}
-      <motion.div
-        style={{ y: innerY }}
-        className="absolute inset-0 scale-[1.4] will-change-transform"
-      >
+      <motion.div style={{ y: imageY }} className="absolute inset-0 scale-[1.18] will-change-transform">
         <Image
-          src={project.src}
-          alt=""
+          src={project.banner.src}
+          alt={`${project.client} — ${project.headline}`}
           fill
           className="object-cover"
-          sizes="(max-width: 768px) 50vw, 40vw"
+          style={{ objectPosition: project.banner.position }}
+          sizes="100vw"
         />
       </motion.div>
+
+      {/* Legibility: darken the lower-left where the copy sits */}
+      <div className="absolute inset-0 bg-gradient-to-t from-dm-black/85 via-dm-black/25 to-transparent pointer-events-none" />
+      <div className="absolute inset-0 bg-gradient-to-r from-dm-black/50 via-transparent to-transparent pointer-events-none" />
+
+      <div className="absolute inset-x-0 bottom-0 pb-16 md:pb-24">
+        <div className="max-w-screen-xl mx-auto px-6 lg:px-12">
+          <p
+            className="font-display tracking-[0.12em] text-dm-white uppercase leading-none mb-5"
+            style={{ fontSize: 'clamp(32px, 4vw, 56px)' }}
+          >
+            {project.client}
+          </p>
+          <h3
+            className="font-body font-semibold text-dm-white leading-tight max-w-3xl mb-10"
+            style={{ fontSize: 'clamp(22px, 2.6vw, 40px)' }}
+          >
+            {project.headline}
+          </h3>
+          <Link
+            href={`/work/${project.slug}`}
+            className="group inline-flex w-full max-w-xs items-center justify-between border-b border-dm-white/60 pb-3 font-display text-2xl md:text-3xl tracking-[0.12em] text-dm-white uppercase hover:border-dm-white transition-colors duration-300"
+          >
+            <span>Case Study</span>
+            <span
+              aria-hidden="true"
+              className="transition-transform duration-300 group-hover:translate-x-1.5"
+            >
+              →
+            </span>
+          </Link>
+        </div>
+      </div>
     </div>
   )
 }
@@ -131,39 +101,24 @@ export default function Portfolio() {
         </div>
       </div>
 
-      {/* ── COLLAGE — three overlapping columns ── */}
-      {/*
-        Each column is 40% wide and overlaps its neighbour by 10%.
-        Columns step down (0 / 20% / 40% of width) and end at the same height.
-        Each image parallaxes independently at its own rate.
-      */}
-      <div className="relative flex items-start w-full overflow-visible pb-20">
-        {COLUMNS.map((column, c) => (
-          <div
-            key={c}
-            className="flex flex-col gap-3 shrink-0"
-            style={{
-              width: '40%',
-              marginLeft: c === 0 ? 0 : '-10%',
-              paddingTop: COLUMN_OFFSETS[c],
-            }}
-          >
-            {column.map((project) => (
-              <CollageCard key={project.src} project={project} />
-            ))}
-          </div>
+      {/* ── Stacked full-bleed banners ── */}
+      <div className="relative">
+        {PROJECTS.map((project, i) => (
+          <ProjectBanner key={project.slug} project={project} index={i} />
         ))}
       </div>
 
-      {/* CTA */}
-      <div className="max-w-screen-xl mx-auto px-6 lg:px-12 pb-20 flex justify-center">
-        <a
-          href="#contact"
-          className="flex items-center gap-4 font-body text-xs tracking-[0.3em] text-dm-secondary hover:text-dm-white transition-colors duration-300 uppercase group"
-        >
-          <span>Start Your Project</span>
-          <span className="block w-10 h-px bg-current transition-all duration-300 group-hover:w-14" />
-        </a>
+      {/* CTA — scrolls up over the last pinned banner */}
+      <div className="relative z-10 bg-dm-black">
+        <div className="max-w-screen-xl mx-auto px-6 lg:px-12 py-20 flex justify-center">
+          <a
+            href="#contact"
+            className="flex items-center gap-4 font-body text-xs tracking-[0.3em] text-dm-secondary hover:text-dm-white transition-colors duration-300 uppercase group"
+          >
+            <span>Start Your Project</span>
+            <span className="block w-10 h-px bg-current transition-all duration-300 group-hover:w-14" />
+          </a>
+        </div>
       </div>
     </section>
   )

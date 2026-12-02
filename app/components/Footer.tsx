@@ -1,3 +1,5 @@
+import Link from 'next/link'
+
 function RingMark({ className = '' }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={`w-4 h-4 ${className}`} aria-hidden="true">
@@ -8,10 +10,10 @@ function RingMark({ className = '' }: { className?: string }) {
 }
 
 const FOOTER_LINKS = [
-  { label: 'Work',      href: '#work' },
-  { label: 'Services',  href: '#services' },
-  { label: 'Team',      href: '#team' },
-  { label: 'Contact',   href: '#contact' },
+  { label: 'Work',      href: '/#work' },
+  { label: 'Services',  href: '/#services' },
+  { label: 'Team',      href: '/#team' },
+  { label: 'Contact',   href: '/#contact' },
 ]
 
 const SOCIAL_LINKS = [
@@ -26,23 +28,23 @@ export default function Footer() {
         {/* Top row */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8 pb-10 border-b border-dm-border">
           {/* Brand */}
-          <a href="#" className="flex items-center gap-3 group">
+          <Link href="/" className="flex items-center gap-3 group">
             <RingMark className="text-dm-muted group-hover:text-dm-secondary transition-colors duration-300" />
             <span className="font-display text-xl tracking-[0.18em] text-dm-white">
               DRAUPNIR
             </span>
-          </a>
+          </Link>
 
           {/* Nav links */}
           <nav className="flex flex-wrap gap-6 md:gap-8">
             {FOOTER_LINKS.map(({ label, href }) => (
-              <a
+              <Link
                 key={label}
                 href={href}
                 className="font-body text-xs tracking-[0.22em] text-dm-muted hover:text-dm-white transition-colors duration-300 uppercase"
               >
                 {label}
-              </a>
+              </Link>
             ))}
           </nav>
 
