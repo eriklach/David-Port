@@ -76,6 +76,12 @@ export type DraupnirRingsProps = {
   loaderMaxMs?: number;
   /** Background of the loading screen. */
   loaderBackground?: string;
+  /**
+   * Plain, non-animated cursor: a CSS circle that tracks the pointer directly,
+   * with no header burst and no animation loop once the loader's rings land.
+   * The loader still plays. Pair with clickBurst={false} for no rings at all.
+   */
+  staticCursor?: boolean;
 };
 
 const CREAM: readonly number[] = [243, 239, 232];
@@ -106,6 +112,7 @@ const DEFAULTS = {
   loaderOnce: true,
   loaderMaxMs: 7000,
   loaderBackground: '#0b0b0b',
+  staticCursor: false,
 };
 
 const TIMING = {
@@ -136,6 +143,7 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
   const loaderMarkRef = useRef<SVGSVGElement | null>(null);
   const loaderCopyRef = useRef<HTMLDivElement | null>(null);
   const loaderBarRef = useRef<HTMLSpanElement | null>(null);
+  const staticCursorRef = useRef<HTMLDivElement | null>(null);
   const cfg = useRef({ ...DEFAULTS, ...stripUndefined(props) });
   const skipLoader = useRef(false);
   const decided = useRef(false);
@@ -311,8 +319,23 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
       mx: 0, my: 0, known: false, vis: false, active: false, hover: false, alpha: 0,
     };
 
+    let staticOn = false;
+    const placeStatic = () => {
+      const el = staticCursorRef.current;
+      if (!el) return;
+      const r = cfg.current.ringSize;
+      el.style.transform = `translate3d(${cur.mx - r}px, ${cur.my - r}px, 0)`;
+      el.style.opacity = cur.vis ? '1' : '0';
+    };
+
     const activateCursor = (from: Ring | null) => {
       if (!cfg.current.cursorRing || !finePointer) return;
+      if (cfg.current.staticCursor) {
+        staticOn = true;
+        document.body.classList.add(CURSOR_CLASS);
+        if (cur.known) placeStatic();
+        return;
+      }
       cur.active = true;
       document.body.classList.add(CURSOR_CLASS);
       if (from) {
@@ -381,8 +404,10 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
 
       if (reduced) { activateCursor(null); liftLoader(0); return; }
 
-      const n = cfg.current.ringCount;
       const fromLoader = loaderUp;
+      if (cfg.current.staticCursor && !fromLoader) { activateCursor(null); return; }
+
+      const n = cfg.current.ringCount;
       at(0, () => {
         popOrigin(true);
         const L = originPos();
@@ -407,6 +432,7 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
 
     const burst = (x: number, y: number) => {
       if (reduced || !cfg.current.clickBurst) return;
+      wake();
       const n = cfg.current.ringCount;
       for (let i = 0; i < n; i++) {
         if (rings.length >= TIMING.maxRings) break;
@@ -422,13 +448,14 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
       if (e.pointerType === 'touch') return;
       if (!cur.known && cur.active) { cur.x = e.clientX; cur.y = e.clientY; }
       cur.mx = e.clientX; cur.my = e.clientY; cur.known = true; cur.vis = true;
+      if (staticOn) placeStatic();
     };
     const onOver = (e: PointerEvent) => {
       const t = e.target as Element | null;
       cur.hover = !!(t && t.closest && t.closest('a, button, input, select, textarea, [role="button"]'));
       cur.tr = cur.hover ? cfg.current.cursorHoverSize : cfg.current.ringSize;
     };
-    const onLeave = () => { cur.vis = false; };
+    const onLeave = () => { cur.vis = false; if (staticOn) placeStatic(); };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType !== 'touch') cur.tr = Math.max(4, cfg.current.ringSize * 0.65);
       burst(e.clientX, e.clientY);
@@ -601,13 +628,26 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
     };
 
     let raf = 0;
+    let running = true;
     let last = performance.now();
+    // static mode: nothing left to animate once the loader is gone, the rings
+    // have landed and the cursor is in place (or there is no cursor to place)
+    const idle = () =>
+      cfg.current.staticCursor && !loaderUp && rings.length === 0 && timeline.length === 0 &&
+      !ringsDrewLast && (staticOn || !finePointer || !cfg.current.cursorRing);
     const frame = (now: number) => {
       const dt = Math.min(1 / 30, (now - last) / 1000);
       last = now;
       if (!document.hidden) { if (loaderUp) stepLoaderBar(); step(dt); draw(); }
+      if (idle()) { running = false; return; }
       raf = requestAnimationFrame(frame);
     };
+    function wake() {
+      if (running) return;
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
     raf = requestAnimationFrame(frame);
 
     // with the loader up the rings wait for the bar; without it they just go
@@ -787,6 +827,27 @@ export default function DraupnirRings(props: DraupnirRingsProps) {
           mixBlendMode: color === 'gold' ? 'normal' : 'difference',
         }}
       />
+      {/* static cursor — plain CSS circle, positioned directly on pointermove */}
+      {props.staticCursor && (
+        <div
+          ref={staticCursorRef}
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            left: 0,
+            top: 0,
+            width: (props.ringSize ?? DEFAULTS.ringSize) * 2,
+            height: (props.ringSize ?? DEFAULTS.ringSize) * 2,
+            borderRadius: '50%',
+            border: `${TIMING.lineWidth}px solid rgb(${GOLD.join(',')})`,
+            boxShadow: `0 0 8px rgba(${GOLD.join(',')},.45)`,
+            pointerEvents: 'none',
+            opacity: 0,
+            zIndex: loader && !loaderDone ? LOADER_Z + 2 : (props.cursorZIndex ?? DEFAULTS.cursorZIndex),
+            willChange: 'transform',
+          }}
+        />
+      )}
       {/* cursor ring — above everything, it stands in for the pointer */}
       <canvas
         ref={cursorCanvasRef}

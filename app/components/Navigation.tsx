@@ -1,11 +1,12 @@
 'use client'
 import { useState, useEffect } from 'react'
+import Link from 'next/link'
 
 const NAV_LINKS = [
-  { label: 'WORK',     href: '#work' },
-  { label: 'SERVICES', href: '#services' },
-  { label: 'TEAM',     href: '#team' },
-  { label: 'CONTACT',  href: '#contact' },
+  { label: 'WORK',     href: '/#work' },
+  { label: 'SERVICES', href: '/#services' },
+  { label: 'TEAM',     href: '/#team' },
+  { label: 'CONTACT',  href: '/#contact' },
 ]
 
 // Draupnir ring mark — Norse ring motif
@@ -47,8 +48,8 @@ export default function Navigation() {
       >
         <div className="max-w-screen-xl mx-auto px-6 lg:px-12 h-16 md:h-20 flex items-center justify-between">
           {/* Logo */}
-          <a
-            href="#"
+          <Link
+            href="/"
             className="flex items-center gap-3 group"
             aria-label="Draupnir Media — home"
           >
@@ -56,12 +57,12 @@ export default function Navigation() {
             <span className="font-display text-2xl tracking-[0.18em] text-dm-white leading-none">
               DRAUPNIR
             </span>
-          </a>
+          </Link>
 
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-8 lg:gap-10">
             {NAV_LINKS.map(({ label, href }) => (
-              <a
+              <Link
                 key={label}
                 href={href}
                 onClick={() => setActiveLink(label)}
@@ -72,14 +73,14 @@ export default function Navigation() {
                 }`}
               >
                 {label}
-              </a>
+              </Link>
             ))}
-            <a
-              href="#contact"
+            <Link
+              href="/#contact"
               className="ml-2 border border-dm-white/25 px-5 py-2.5 font-body text-xs tracking-[0.2em] text-dm-white hover:bg-dm-white hover:text-dm-black transition-all duration-300"
             >
               GET IN TOUCH
-            </a>
+            </Link>
           </div>
 
           {/* Mobile hamburger */}
@@ -116,7 +117,7 @@ export default function Navigation() {
       >
         <div className="flex flex-col gap-2">
           {NAV_LINKS.map(({ label, href }, i) => (
-            <a
+            <Link
               key={label}
               href={href}
               onClick={() => setMenuOpen(false)}
@@ -124,17 +125,17 @@ export default function Navigation() {
               style={{ transitionDelay: `${i * 50}ms` }}
             >
               {label}
-            </a>
+            </Link>
           ))}
         </div>
         <div className="flex flex-col gap-4">
-          <a
-            href="#contact"
+          <Link
+            href="/#contact"
             onClick={() => setMenuOpen(false)}
             className="self-start border border-dm-white/30 px-8 py-3 font-body text-xs tracking-[0.25em] text-dm-white"
           >
             GET IN TOUCH
-          </a>
+          </Link>
           <p className="font-body text-xs tracking-widest text-dm-muted">
             © 2025 DRAUPNIR MEDIA
           </p>
